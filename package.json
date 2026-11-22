@@ -1,0 +1,10 @@
+{
+  "name": "look-online",
+  "version": "1.0.0",
+  "description": "Servidor del juego LOOK: sirve el juego y las salas del modo multijugador",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED",
+  "private": true
+}
