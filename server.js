@@ -11,7 +11,12 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = +process.env.PORT || 3000;
-const PUBLIC = path.join(__dirname, 'public');
+// Los archivos del juego van en la carpeta public/. Si se subieron sueltos junto a server.js (sin carpeta),
+// se sirven desde aquí, pero SOLO los archivos del juego (nunca server.js, package.json, etc.).
+const PUB_DIR = path.join(__dirname, 'public');
+const FLAT = !fs.existsSync(PUB_DIR);
+const PUBLIC = FLAT ? __dirname : PUB_DIR;
+const FLAT_OK = /^(index\.html|manifest\.json|sw\.js|icon-[a-z0-9-]+\.png)$/;
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';   // pon TRUST_PROXY=1 si estás detrás de Render, Railway, nginx…
 const ROOM_TTL = 6 * 3600 * 1000;                       // una sala sin actividad se borra a las 6 h
 const MAX_ROOMS = 2000;
@@ -143,6 +148,7 @@ function serveStatic(req, res, url) {
   if (p.endsWith('/')) p += 'index.html';
   const file = path.normalize(path.join(PUBLIC, p));
   if (file !== PUBLIC && !file.startsWith(PUBLIC + path.sep)) return send(res, 403, 'Prohibido');
+  if (FLAT && !FLAT_OK.test(path.relative(PUBLIC, file))) return send(res, 404, 'No encontrado');
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'No encontrado');
     const ext = path.extname(file).toLowerCase();
