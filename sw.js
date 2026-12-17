@@ -2,7 +2,7 @@
 // Pide primero la versión nueva al servidor, pero si tarda más de 2,5 s (p. ej. Render "dormido")
 // abre la copia guardada al momento; la versión nueva se guarda por detrás y sale la próxima vez.
 // Al cambiar archivos del juego, sube el número de CACHE para que se borre la copia vieja.
-const CACHE = 'look-v3';
+const CACHE = 'look-v4';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 const WAIT = 2500;
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

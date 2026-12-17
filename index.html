@@ -491,7 +491,15 @@ const EN={
 'En el multijugador, el servidor recibe tu nombre, tu avatar y tus respuestas para que tu amigo los vea. Las salas se borran solas tras 6 horas sin uso.':'In multiplayer, the server receives your name, avatar and answers so your friend can see them. Rooms are deleted automatically after 6 hours without use.',
 'El juego no tiene anuncios, no usa cookies de seguimiento y no vende ni comparte datos con nadie.':'The game has no ads, uses no tracking cookies and does not sell or share data with anyone.',
 'Puedes borrar todo en Ajustes → Borrar todo el progreso.':'You can delete everything in Settings → Delete all progress.',
-'💾 Copia de seguridad':'💾 Backup','Última copia: {w}':'Last backup: {w}','nunca':'never','hoy':'today','ayer':'yesterday','hace {n} días':'{n} days ago',
+'💾 Copia de seguridad':'💾 Backup',
+'📤 Enviar copia':'📤 Send backup','✅ Copia enviada':'✅ Backup sent','No se envió. Puedes intentarlo otra vez.':'Not sent. You can try again.',
+'Copia de mi partida de LOOK ({d}). Para recuperarla: Ajustes → Copia de seguridad → Importar, y elige este archivo o pega el código.':'My LOOK game backup ({d}). To restore it: Settings → Backup → Import, then choose this file or paste the code.',
+'(El código ya está copiado: pégalo aquí debajo.)':'(The code is already copied: paste it below.)','Copia de LOOK {d}':'LOOK backup {d}',
+'📧 Se ha abierto tu correo. Envíatelo a ti mismo.':'📧 Your email app opened. Send it to yourself.',
+'Envíatela por correo, WhatsApp o a Drive, o copia el código y guárdalo donde quieras. Con ella recuperas tu partida en cualquier móvil u ordenador.':'Send it by email, WhatsApp or to Drive, or copy the code and keep it anywhere. With it you can restore your game on any phone or computer.',
+'💾 ¿Guardamos tu partida?':'💾 Back up your game?','Más tarde':'Later',
+'Hace {n} días que no haces copia. Si cambias de móvil o se borra el navegador, la perderías.':'It has been {n} days since your last backup. If you change phones or the browser data is cleared, you would lose it.',
+'Todavía no tienes ninguna copia. Si cambias de móvil o se borra el navegador, perderías tu partida.':'You have no backup yet. If you change phones or the browser data is cleared, you would lose your game.','Última copia: {w}':'Last backup: {w}','nunca':'never','hoy':'today','ayer':'yesterday','hace {n} días':'{n} days ago',
 'Individual y el duelo de práctica funcionan sin conexión. Jugar con un amigo necesita internet. La clasificación usa datos de ejemplo.':'Single player and the practice duel work offline. Playing with a friend needs internet. The leaderboard uses sample data.',
 // --- Paisajes y dificultades ---
 '🏖️ Playa':'🏖️ Beach','🏜️ Desierto':'🏜️ Desert','🌲 Bosque':'🌲 Forest','🌆 Ciudad':'🌆 City','🏔️ Montañas':'🏔️ Mountains','🌙 Noche':'🌙 Night','🌋 Volcán':'🌋 Volcano','🌊 Océano':'🌊 Ocean','🪐 Espacio':'🪐 Space','🌃 Neón':'🌃 Neon',
@@ -895,13 +903,30 @@ function loadSave(o){
  S=o;save();location.reload()}
 const dlg=html=>{$('#box').innerHTML='<div class="dlg">'+html+'</div>';$('#box').style.display='flex'},closeBox=()=>{$('#box').style.display='none'};
 
+// ---------- Enviar la copia (correo, WhatsApp, Drive, Notas…) ----------
+// En el móvil abre el menú de compartir del sistema con la copia como archivo .txt.
+// Si no se puede (p. ej. en el ordenador), abre el correo: con el código dentro si es corto,
+// o copiándolo antes al portapapeles para pegarlo en el mensaje.
+const bkName=()=>'LOOK-copia-'+dayKey()+'.txt';
+const bkText=()=>t('Copia de mi partida de LOOK ({d}). Para recuperarla: Ajustes → Copia de seguridad → Importar, y elige este archivo o pega el código.',{d:dayKey()});
+async function sendBackup(msg){S.set.lastBackup=Date.now();const code=saveCode();$('#s-home .round').classList.remove('dot');const say=s=>{if(msg)msg.textContent=s};
+ try{const f=new File([code],bkName(),{type:'text/plain'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'LOOK',text:bkText()});say(t('✅ Copia enviada'));sfxOk();return}
+  if(navigator.share&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){await navigator.share({title:'LOOK',text:bkText()+'\n\n'+code});say(t('✅ Copia enviada'));sfxOk();return}}
+ catch(e){if(e&&e.name==='AbortError'){say(t('No se envió. Puedes intentarlo otra vez.'));return}}
+ let body=bkText()+'\n\n'+code;
+ if(body.length>1800){try{await navigator.clipboard.writeText(code)}catch(e){}body=bkText()+'\n\n'+t('(El código ya está copiado: pégalo aquí debajo.)')+'\n\n'}
+ location.href='mailto:?subject='+encodeURIComponent(t('Copia de LOOK {d}',{d:dayKey()}))+'&body='+encodeURIComponent(body);
+ say(t('📧 Se ha abierto tu correo. Envíatelo a ti mismo.'))}
+
 function exportDlg(){S.set.lastBackup=Date.now();const code=saveCode();$('#s-home .round').classList.remove('dot');
- dlg('<h2 style="margin:0">'+esc(t('💾 Guardar partida'))+'</h2><p class="note" style="margin:0">'+esc(t('Copia este código y guárdalo donde quieras (notas, un mensaje a ti mismo…). Con él recuperas tu partida en cualquier móvil u ordenador.'))+'</p>'+
+ dlg('<h2 style="margin:0">'+esc(t('💾 Guardar partida'))+'</h2><p class="note" style="margin:0">'+esc(t('Envíatela por correo, WhatsApp o a Drive, o copia el código y guárdalo donde quieras. Con ella recuperas tu partida en cualquier móvil u ordenador.'))+'</p>'+
+  '<button class="btn" id="svSend">'+esc(t('📤 Enviar copia'))+'</button>'+
   '<textarea class="inp" id="svCode" readonly>'+esc(code)+'</textarea><div class="note" id="svMsg"></div>'+
   '<button class="btn t" id="svCopy">'+esc(t('📋 Copiar código'))+'</button><button class="btn b" id="svFile">'+esc(t('⬇️ Descargar archivo'))+'</button><button class="back" id="svClose">'+esc(t('Cerrar'))+'</button>');
- const ta=$('#svCode');ta.onclick=()=>ta.select();
+ const ta=$('#svCode');ta.onclick=()=>ta.select();$('#svSend').onclick=()=>sendBackup($('#svMsg'));
  $('#svCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){ta.select();try{ok=document.execCommand('copy')}catch(e2){}}$('#svMsg').textContent=ok?t('✅ Código copiado'):t('Selecciona el texto y cópialo a mano');if(ok)sfxOk()};
- $('#svFile').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.download='LOOK-copia-'+dayKey()+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);$('#svMsg').textContent=t('✅ Archivo descargado')};
+ $('#svFile').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.download=bkName();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);$('#svMsg').textContent=t('✅ Archivo descargado')};
  $('#svClose').onclick=()=>{closeBox();if($('#s-set').classList.contains('on'))drawSet()}}
 
 function importDlg(){
@@ -943,7 +968,7 @@ function resCoins(){const el=$('#coinsRes'),to=S.coins,from=lastCoins==null?to:l
 function homeUpd(){const dk=S.daily.date===dayKey(),db=$('#dailyBtn');homeDay=dayKey();
  db.className='dailyCard'+(dk?(S.daily.ok?' done':' fail'):' new');
  // Punto rojo en ⚙️: llevas 10+ partidas y no has hecho copia de seguridad en 14 días
- $('#s-home .round').classList.toggle('dot',needBackup());
+ $('#s-home .round').classList.toggle('dot',needBackup());bkRemind();
  $('#dailySt').textContent=dk?(S.daily.ok?t('✅ Superado · nuevo en {t}',{t:fmtShort()}):t('Nuevo reto en {t}',{t:fmtShort()})):t('¡Solo 1 intento!');
  ct($('#coinsHome'),'🪙 '+S.coins);$('#hAv').textContent=find('av')[3];$('#hName').textContent=S.name==='Jugador'?t('Jugador'):S.name;
  $('#hLvl').textContent=t('Nv {n}',{n:plvl()})+(S.streak.n?' · 🔥'+S.streak.n:'')+(S.mode==='all'?' · 🔓':'');
@@ -998,6 +1023,16 @@ async function installApp(){
   (ios?esc(t('En iPhone o iPad abre el juego en Safari, pulsa el botón Compartir (el cuadrado con la flecha) y elige «Añadir a pantalla de inicio».'))
       :esc(t('Abre el menú del navegador (⋮ o ☰) y elige «Instalar aplicación» o «Añadir a pantalla de inicio».')))+
   '</p><button class="btn" id="instOk">'+esc(t('¡Entendido!'))+'</button>');$('#instOk').onclick=closeBox}
+
+// ---------- Recordatorio de copia de seguridad ----------
+// Al volver al inicio: si llevas 10+ partidas y 14 días sin copia, lo propone (como mucho una vez cada 3 días)
+function bkRemind(){if(!needBackup()||Date.now()-(S.set.bkAsk||0)<3*864e5||$('#box').style.display==='flex')return;
+ S.set.bkAsk=Date.now();save();
+ setTimeout(()=>{if(!$('#s-home').classList.contains('on')||$('#box').style.display==='flex')return;
+  const lb=S.set.lastBackup;
+  dlg('<h2 style="margin:0">'+esc(t('💾 ¿Guardamos tu partida?'))+'</h2><p style="margin:0;font-size:16px">'+esc(lb?t('Hace {n} días que no haces copia. Si cambias de móvil o se borra el navegador, la perderías.',{n:Math.floor((Date.now()-lb)/864e5)}):t('Todavía no tienes ninguna copia. Si cambias de móvil o se borra el navegador, perderías tu partida.'))+'</p>'+
+   '<button class="btn" id="rmSend">'+esc(t('📤 Enviar copia'))+'</button><div class="note" id="rmMsg"></div><button class="back" id="rmLater">'+esc(t('Más tarde'))+'</button>');
+  $('#rmSend').onclick=async()=>{await sendBackup($('#rmMsg'))};$('#rmLater').onclick=closeBox},700)}
 
 // ---------- Privacidad ----------
 function showPrivacy(){dlg('<h2 style="margin:0">'+esc(t('🔒 Privacidad'))+'</h2><div style="font-size:15px;line-height:1.45;text-align:left;max-height:55vh;overflow:auto">'+
